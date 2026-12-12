@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Nest</title>
+  <link rel="stylesheet" href="/static/style.css?v=3">
+  <script defer src="/static/app.js?v=3"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">◉ Voice<span>Nest</span></a>
+    <nav aria-label="Main navigation">
+      {% if user %}
+        <button data-view="dashboard">Dashboard</button>
+        <button data-view="practice">Practice</button>
+        <button data-view="history">History</button>
+        <form action="/logout" method="post"><button>Logout</button></form>
+      {% else %}
+        <button data-auth="login">Login</button>
+        <button class="primary" data-auth="signup">Sign Up</button>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if not user %}
+    <main>
+      <section class="hero">
+        <div>
+          <small>YOUR PERSONAL COMMUNICATION COACH</small>
+          <h1>Find your voice.<br><em>Speak with confidence.</em></h1>
+          <p>Build better communication habits. Practise with proven frameworks, review your recordings and track your progress.</p>
+          <button class="primary" data-auth="signup">Start practising →</button>
+        </div>
+        <div class="heroart">
+          <div class="orb">◉</div>
+          <h2>Make every word count.</h2>
+          <div class="wave">▂ ▅ ▃ ▇ ▅ █ ▃ ▆ ▂</div>
+          <p>Your space to practise, reflect and grow.</p>
+        </div>
+      </section>
+      <section class="cards">
+        <article><small>01 / STRUCTURE</small><h2>Find the right words</h2><p>Use STAR, PPF and PREP to organise your thoughts.</p></article>
+        <article><small>02 / PRACTICE</small><h2>Record and reflect</h2><p>Capture video and audio together while your transcript appears live.</p></article>
+        <article><small>03 / PROGRESS</small><h2>See your growth</h2><p>Track sessions, scores and daily practice habits.</p></article>
+      </section>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <dialog id="auth">
+        <button id="close" class="close" aria-label="Close">×</button>
+        <h2 id="authTitle">Create account</h2>
+        <form method="post" action="/auth">
+          <input type="hidden" name="mode" id="authMode">
+          <label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Password<input name="password" type="password" minlength="8" required></label>
+          <button class="primary" type="submit">Continue</button>
+        </form>
+        <p>Local account • No email verification in this prototype.</p>
+      </dialog>
+    </main>
+  {% else %}
+    <main id="workspace">
+      <section id="dashboard" class="view">
+        <small>YOUR PRACTICE SPACE</small>
+        <h1>Welcome back.</h1>
+        <p>{{ user }} · Small steps make confident speakers.</p>
+        <div id="metrics" class="metrics"></div>
+        <article><h2>Performance over time</h2><div id="chart" class="chart"></div></article>
+        <button class="primary" data-view="practice">Start a practice session →</button>
+      </section>
+
+      <section id="practice" class="view" hidden>
+        <div class="practice-heading">
+          <div><small>BUILD YOUR CONFIDENCE</small><h1>Practice studio</h1></div>
+          <div class="topic-tools">
+            <label for="framework">Communication framework</label>
+            <select id="framework">
+              <option>STAR</option><option>PPF</option><option>PREP</option>
+            </select>
+            <button id="random" type="button">↻ New topic</button>
+          </div>
+        </div>
+
+        <article class="topic-card">
+          <div><small>YOUR TOPIC</small><h2 id="topic"></h2></div>
+          <p id="guide" aria-live="polite"></p>
+        </article>
+
+        <div class="studio-grid">
+          <section class="capture-column" aria-label="Recording controls">
+            <article class="capture-card">
+              <div class="panel-heading"><div><small>LIVE CAMERA</small><h2>Video preview</h2></div><span id="cameraState" class="state-pill">Camera off</span></div>
+              <div class="preview-wrap">
+                <video id="preview" autoplay muted playsinline aria-label="Live camera preview" hidden></video>
+                <div id="previewPlaceholder" class="preview-placeholder"><span>◉</span><p>Your camera preview appears here</p></div>
+              </div>
+              <div class="recording-controls">
+                <button id="start" class="primary" type="button">Start recording</button>
+                <button id="stop" type="button" disabled>Stop recording</button>
+                <button id="cameraToggle" type="button" disabled>Camera off</button>
+                <button id="micToggle" type="button" disabled>Mute microphone</button>
+                <button id="retry" type="button">Retry session</button>
+              </div>
+              <div class="waveform-panel">
+                <div class="panel-heading"><h3>Live audio</h3><span id="micState" class="state-pill">Microphone off</span></div>
+                <canvas id="waveform" aria-label="Live audio waveform visualisation"></canvas>
+              </div>
+              <dl class="stats-grid">
+                <div><dt>Duration</dt><dd id="statDuration">00:00</dd></div>
+                <div><dt>Words</dt><dd id="statWords">0</dd></div>
+                <div><dt>Words / min</dt><dd id="statWpm">0</dd></div>
+                <div><dt>Fillers</dt><dd id="statFillers">0</dd></div>
+                <div class="status-stat"><dt>Recording status</dt><dd id="statStatus" role="status">Ready</dd></div>
+              </dl>
+            </article>
+
+            <article id="playback" class="playback-card" hidden>
+              <small>SESSION REVIEW</small>
+              <h2>Your recordings</h2>
+              <video id="video" controls playsinline hidden></video>
+              <audio id="audio" controls hidden></audio>
+              <div class="download-links">
+                <a id="downloadVideo" hidden>Download video</a>
+                <a id="downloadAudio" hidden>Download audio</a>
+                <a id="transcriptDownload" href="#">Download transcript (.txt)</a>
+              </div>
+            </article>
+          </section>
+
+          <section class="transcript-column" aria-label="Live transcript">
+            <article class="transcript-card">
+              <div class="panel-heading"><div><small>LIVE TRANSCRIPTION</small><h2>Your response</h2></div><span id="speechState" class="state-pill">Waiting for recording</span></div>
+              <p>Speak naturally while recording. You can edit the transcript before saving.</p>
+              <textarea id="body" rows="16" maxlength="100000" placeholder="Your live transcript will appear here. You can also type your response if speech recognition is unavailable." aria-label="Practice transcript"></textarea>
+              <label class="file-label">Import a .txt transcript<input id="file" type="file" accept=".txt,text/plain"></label>
+              <p class="privacy-note">Video, audio and transcript are saved together to your account. Recordings are private to you.</p>
+              <button id="save" class="primary save-button" type="button" disabled>Analyse and save session</button>
+              <div id="feedback" role="status" aria-live="polite"></div>
+            </article>
+          </section>
+        </div>
+      </section>
+
+      <section id="history" class="view" hidden>
+        <small>YOUR PAST PRACTICE</small>
+        <h1>Session history</h1>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  {% endif %}
+  <footer>Voice Nest · Your voice, your growth.</footer>
+</body>
+</html>
